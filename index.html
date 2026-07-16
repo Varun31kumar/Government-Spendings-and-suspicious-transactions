@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Government AI Tracker</title>
+    <style>
+        body { font-family: Arial; text-align: center; }
+        table { margin: auto; border-collapse: collapse; }
+        th, td { padding: 10px; border: 1px solid black; }
+        .Yes { background-color: red; color: white; }
+    </style>
+</head>
+<body>
+
+<h1>🚨 Government Spending Tracker</h1>
+
+{% for table in tables %}
+    {{ table|safe }}
+{% endfor %}
+
+</body>
+</html>

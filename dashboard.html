@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: #0f172a;
+            color: white;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: #020617;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .profile img {
+            width: 40px;
+            border-radius: 50%;
+        }
+
+        .cards {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 15px;
+            width: 200px;
+            text-align: center;
+        }
+
+        table {
+            margin: auto;
+            border-collapse: collapse;
+            width: 90%;
+            background: #1e293b;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #334155;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div>
+        <h2>🇮🇳 Government Expenditure Monitoring System</h2>
+        <p style="font-size:12px;">Ministry of Finance - Dashboard</p>
+    </div>
+
+    <div class="profile">
+        <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+        <span>{{ session['user'] }}</span>
+        <a href="/alerts" style="color:yellow;">📊 Alerts</a>
+        <a href="/logout" style="color:red;">Logout</a>
+    </div>
+</div>
+
+<!-- ALERT -->
+{% if fraud > 0 %}
+<div style="background:#dc2626; padding:12px; text-align:center; color:white; font-weight:bold;">
+    🚨 High Risk Transactions Detected!
+</div>
+{% endif %}
+
+<!-- CARDS -->
+<div class="cards">
+    <div class="card">
+        <h3>🚨 Fraud</h3>
+        <h2>{{ fraud }}</h2>
+    </div>
+    <div class="card">
+        <h3>✅ Normal</h3>
+        <h2>{{ normal }}</h2>
+    </div>
+</div>
+
+<!-- PIE -->
+<h3 style="text-align:center;">📊 Risk Overview</h3>
+<div style="width:40%; margin:auto;">
+    <canvas id="myChart"></canvas>
+</div>
+
+<!-- DEPT -->
+<h3 style="text-align:center;">🏢 Department-wise Spending</h3>
+<div style="width:60%; margin:auto;">
+    <canvas id="deptChart"></canvas>
+</div>
+
+<!-- TREND -->
+<h3 style="text-align:center;">📈 Spending Trend</h3>
+<div style="width:60%; margin:auto;">
+    <canvas id="trendChart"></canvas>
+</div>
+<!-- 🔍 FILTERS (ADD HERE) -->
+<form method="GET" style="text-align:center; margin:20px;">
+
+    <select name="department">
+        <option value="">All Departments</option>
+        <option>Health</option>
+        <option>Transport</option>
+        <option>Education</option>
+        <option>Defense</option>
+        <option>Agriculture</option>
+    </select>
+
+    <select name="month">
+        <option value="">All Months</option>
+        <option>March</option>
+        <option>April</option>
+        <option>May</option>
+    </select>
+
+    <button type="submit" style="background:#2563eb; color:white;">
+        Filter
+    </button>
+
+</form>
+<!-- AI -->
+<<div style="text-align:center;">
+    <h3>🔮 Future Fraud Prediction</h3>
+
+    {% if "High" in prediction %}
+        <p style="color:red; font-weight:bold;">{{ prediction }}</p>
+    {% elif "Low" in prediction %}
+        <p style="color:lightgreen; font-weight:bold;">{{ prediction }}</p>
+    {% else %}
+        <p style="color:orange;">{{ prediction }}</p>
+    {% endif %}
+</div>
+
+<!-- PREDICTION -->
+<div style="margin:20px; padding:20px; background:#1e293b; text-align:center;">
+    <h3 style="text-align:center;">📈 Spending Trend</h3>
+<div style="width:60%; margin:auto;">
+    <canvas id="trendChart"></canvas>
+</div>
+
+<!-- ⚠️ ADD HERE -->
+{% if is_empty %}
+<p style="text-align:center; color:orange; margin-top:10px;">
+⚠ No data found for this query.
+</p>
+{% endif %}
+
+<!-- TABLE -->
+<h2 style="text-align:center;">📋 Transactions</h2>
+<table>
+<tr>
+    <th>ID</th><th>Department</th><th>Scheme</th><th>Amount</th>
+    <th>Location</th><th>Date</th><th>Status</th>
+    <th>Fraud</th><th>Reported</th><th>Action</th>
+</tr>
+
+{% for row in data %}
+<tr>
+    <td>{{ row.transaction_id }}</td>
+    <td>{{ row.department }}</td>
+    <td>{{ row.scheme }}</td>
+    <td>{{ row.amount }}</td>
+    <td>{{ row.location }}</td>
+    <td>{{ row.date }}</td>
+    <td>{{ row.status }}</td>
+    <td>{{ row.fraud }}</td>
+    <td>{{ row.reported }}</td>
+    <td>
+    <form action="/notify" method="POST" onsubmit="showAlert()">
+        <input type="hidden" name="id" value="{{ row.transaction_id }}">
+        <button style="background:red; color:white;">
+            🚨 Report
+        </button>
+    </form>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<!-- 🤖 CHATBOT UI -->
+<div style="position:fixed; bottom:20px; right:20px; background:#1e293b; padding:15px; border-radius:10px; width:250px;">
+    <h4 style="margin:0;">🤖 AI Assistant</h4>
+
+    <input id="userInput" placeholder="Ask something..." 
+           style="width:100%; margin-top:10px; padding:5px;">
+
+    <button onclick="chat()" 
+            style="margin-top:10px; width:100%; background:#2563eb; color:white;">
+        Send
+    </button>
+</div>
+
+<!-- SCRIPT -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    console.log("Charts loading...");
+
+    try {
+        // ✅ SAFE DATA (STRING → PARSE)
+        var fraud = JSON.parse('{{ fraud | tojson | safe }}') || 0;
+        var normal = JSON.parse('{{ normal | tojson | safe }}') || 0;
+        var deptData = JSON.parse('{{ dept_counts | tojson | safe }}');
+        var trend = JSON.parse('{{ trend_data | tojson | safe }}');
+
+        // ✅ SAFE FALLBACKS
+        if (!deptData || Object.keys(deptData).length === 0) {
+            deptData = {"No Data": 1};
+        }
+
+        if (!trend || !trend.dates || trend.dates.length === 0) {
+            trend = {dates: ["No Data"], amounts: [0]};
+        }
+
+        // 🔵 PIE CHART
+        var pie = document.getElementById("myChart");
+        if (pie) {
+            new Chart(pie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fraud', 'Normal'],
+                    datasets: [{
+                        data: [fraud, normal]
+                    }]
+                }
+            });
+        }
+
+        // 🟣 BAR CHART
+        var bar = document.getElementById("deptChart");
+        if (bar) {
+            new Chart(bar, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(deptData),
+                    datasets: [{
+                        label: "Transactions",
+                        data: Object.values(deptData)
+                    }]
+                }
+            });
+        }
+
+        // 🟢 LINE CHART
+        var line = document.getElementById("trendChart");
+        if (line) {
+            new Chart(line, {
+                type: 'line',
+                data: {
+                    labels: trend.dates,
+                    datasets: [{
+                        label: "Total Spending",
+                        data: trend.amounts
+                    }]
+                }
+            });
+        }
+
+    } catch (e) {
+        console.error("JS ERROR:", e);
+    }
+
+});
+
+</script>
+<script>
+function chat() {
+    let input = document.getElementById("userInput").value.toLowerCase().trim();
+
+    if (!input) {
+        alert("Please type something");
+        return;
+    }
+
+    let month = "";
+    let fraud = "";
+
+    if (input.includes("march")) month = "March";
+    else if (input.includes("april")) month = "April";
+    else if (input.includes("may")) month = "May";
+
+    if (input.includes("suspicious") || input.includes("fraud")) {
+        fraud = "yes";
+    }
+
+    let params = [];
+
+    if (month) params.push("month=" + month);
+    if (fraud) params.push("fraud=" + fraud);
+
+    if (params.length > 0) {
+        window.location.href = "/dashboard?" + params.join("&");
+    } else {
+        alert("Try: Show suspicious payments in March");
+    }
+}
+</script>
+
+<!-- ✅ ADD THIS RIGHT HERE -->
+<script>
+function showAlert() {
+    alert("🚨 Suspicious transaction reported successfully!");
+}
+</script>
+<body>
+<html>
